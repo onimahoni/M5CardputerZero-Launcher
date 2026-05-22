@@ -55,9 +55,9 @@ int get_st7789v_fbdev(char *dev_path, size_t buf_size)
     char line[256];
     int  fb_num = -1;
 
-    /* 逐行读取，查找包含 fb_st7789v 的行，格式如：0 fb_st7789v */
+    /* 逐行读取，查找包含 panel-mipi-dbid 的行，格式如：0 panel-mipi-dbid */
     while (fgets(line, sizeof(line), fp) != NULL) {
-        if (strstr(line, "fb_st7789v") != NULL) {
+        if (strstr(line, "panel-mipi-dbid") != NULL) {
             if (sscanf(line, "%d", &fb_num) == 1) {
                 break;
             }
@@ -67,7 +67,7 @@ int get_st7789v_fbdev(char *dev_path, size_t buf_size)
     fclose(fp);
 
     if (fb_num < 0) {
-        fprintf(stderr, "fb_st7789v not found in /proc/fb\n");
+        fprintf(stderr, "panel-mipi-dbid not found in /proc/fb\n");
         return -1;
     }
 
@@ -207,7 +207,7 @@ static void lv_linux_indev_init(void)
 #if LV_USE_LINUX_FBDEV
 static void lv_linux_disp_init(void)
 {
-    // export LV_LINUX_FBDEV_DEVICE="/dev/fb$(grep 'fb_st7789v' /proc/fb | awk '{print $1}')"
+    // export LV_LINUX_FBDEV_DEVICE="/dev/fb$(grep 'panel-mipi-dbid' /proc/fb | awk '{print $1}')"
     const char *device = NULL;
     char fbdev[64] = {0};
     device = getenv_default("LV_LINUX_FBDEV_DEVICE", NULL);

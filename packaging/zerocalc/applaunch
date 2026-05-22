@@ -1,0 +1,49 @@
+#!/bin/bash
+
+APP="/usr/share/APPLaunch/bin/M5CardputerZero-APPLaunch"
+APPDIR="/usr/share/APPLaunch"
+FBDEV="${LV_LINUX_FBDEV_DEVICE:-/dev/fb1}"
+LOCK="/tmp/M5CardputerZero-APPLaunch_fcntl.lock"
+LOG="/tmp/applaunch-zerocalc.log"
+
+restore_console() {
+    pkill -f M5CardputerZero-APPLaunch 2>/dev/null || true
+    rm -f "$LOCK"
+
+    for vc in /sys/class/vtconsole/vtcon*; do
+        [ -e "$vc/name" ] || continue
+        if grep -qi "frame buffer" "$vc/name"; then
+            echo 1 > "$vc/bind" 2>/dev/null || true
+        fi
+    done
+
+    echo 0 > /sys/class/graphics/fb1/blank 2>/dev/null || true
+    clear
+    echo "APPLaunch closed. Terminal restored."
+    exit 0
+}
+
+trap restore_console INT TERM
+
+pkill -f M5CardputerZero-APPLaunch 2>/dev/null || true
+rm -f "$LOCK"
+
+for vc in /sys/class/vtconsole/vtcon*; do
+    [ -e "$vc/name" ] || continue
+    if grep -qi "frame buffer" "$vc/name"; then
+        echo 0 > "$vc/bind" 2>/dev/null || true
+    fi
+done
+
+echo 0 > /sys/class/graphics/fb1/blank 2>/dev/null || true
+
+if [ -e /sys/class/backlight/backlight_gpio/brightness ]; then
+    echo 1 > /sys/class/backlight/backlight_gpio/brightness 2>/dev/null || true
+fi
+
+cd "$APPDIR" || exit 1
+export LV_LINUX_FBDEV_DEVICE="$FBDEV"
+
+"$APP" > "$LOG" 2>&1
+
+restore_console

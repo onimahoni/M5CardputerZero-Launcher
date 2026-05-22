@@ -95,16 +95,19 @@ if 'linux_x86_sdl2_config_defaults.mk' in os.environ.get("CONFIG_DEFAULT_FILE", 
     REQUIREMENTS += pkg_config_ldflags("sdl2")
     REQUIREMENTS += ['input', 'xkbcommon', 'udev']
 
-# x86 cross
-if 'linux_x86_cross_cp0_config_defaults.mk' in os.environ.get("CONFIG_DEFAULT_FILE", ''):
+# Linux framebuffer build / ZeroCalc64
+if True:
     lvgl_component['DEFINITIONS'] += ['-D_REENTRANT']
-    lvgl_component['INCLUDE'] += ['/usr/include/freetype2', '/usr/include/libpng16']
+    lvgl_component['INCLUDE'] += [
+        '/usr/include/freetype2',
+        '/usr/include/libpng16',
+        '/usr/local/include',
+        '/usr/include/libcamera',
+    ]
 
     SRCS += Glob('hal/linux/*.c*')
     REQUIREMENTS += ['input', 'xkbcommon', 'udev', 'freetype']
-    # add libcamera
     REQUIREMENTS += ['camera', 'camera-base', 'jpeg']
-    LDFLAGS += [f'{os.environ.get("CONFIG_TOOLCHAIN_SYSROOT", "")}/usr/lib/aarch64-linux-gnu/libstdc++.so.6']
     DEFINITIONS += ['-Wno-format-truncation']
 
 # macOS
