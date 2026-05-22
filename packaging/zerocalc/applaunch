@@ -2,48 +2,50 @@
 
 APP="/usr/share/APPLaunch/bin/M5CardputerZero-APPLaunch"
 APPDIR="/usr/share/APPLaunch"
-FBDEV="${LV_LINUX_FBDEV_DEVICE:-/dev/fb1}"
+FBDEV="/dev/fb1"
 LOCK="/tmp/M5CardputerZero-APPLaunch_fcntl.lock"
 LOG="/tmp/applaunch-zerocalc.log"
 
 restore_console() {
-    pkill -f M5CardputerZero-APPLaunch 2>/dev/null || true
     rm -f "$LOCK"
 
-    for vc in /sys/class/vtconsole/vtcon*; do
-        [ -e "$vc/name" ] || continue
-        if grep -qi "frame buffer" "$vc/name"; then
-            echo 1 > "$vc/bind" 2>/dev/null || true
-        fi
-    done
-
+    echo 1 > /sys/class/vtconsole/vtcon1/bind 2>/dev/null || true
     echo 0 > /sys/class/graphics/fb1/blank 2>/dev/null || true
+
     clear
     echo "APPLaunch closed. Terminal restored."
-    exit 0
 }
 
 trap restore_console INT TERM
 
-pkill -f M5CardputerZero-APPLaunch 2>/dev/null || true
 rm -f "$LOCK"
 
-for vc in /sys/class/vtconsole/vtcon*; do
-    [ -e "$vc/name" ] || continue
-    if grep -qi "frame buffer" "$vc/name"; then
-        echo 0 > "$vc/bind" 2>/dev/null || true
-    fi
-done
+mkdir -p /dev/input/by-path
+ln -sf /dev/input/event0 /dev/input/by-path/platform-3f804000.i2c-event
 
+# Stop terminal from drawing on the framebuffer
+echo 0 > /sys/class/vtconsole/vtcon1/bind 2>/dev/null || true
+
+# Unblank display
 echo 0 > /sys/class/graphics/fb1/blank 2>/dev/null || true
 
+# Enable backlight
 if [ -e /sys/class/backlight/backlight_gpio/brightness ]; then
     echo 1 > /sys/class/backlight/backlight_gpio/brightness 2>/dev/null || true
+fi
+
+# Clear old terminal/debug text from framebuffer
+if [ -e "$FBDEV" ]; then
+    dd if=/dev/zero of="$FBDEV" bs=204800 count=1 2>/dev/null || true
+    sleep 0.2
+    dd if=/dev/zero of="$FBDEV" bs=204800 count=1 2>/dev/null || true
 fi
 
 cd "$APPDIR" || exit 1
 export LV_LINUX_FBDEV_DEVICE="$FBDEV"
 
+# Important:
+# Hide APPLaunch debug output from the PicoCalc terminal.
 "$APP" > "$LOG" 2>&1
 
 restore_console
